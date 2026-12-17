@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CutStyle Barber Studio | ระบบจองคิวร้านตัดผม</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: IBM Plex Sans Thai -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Thai"', 'sans-serif'],
+                    },
+                    colors: {
+                        minimal: {
+                            bg: '#F9F8F6',         // พื้นหลังหลัก ขาวนวล/ครีมอ่อน
+                            surface: '#FFFFFF',    // พื้นหลังการ์ด ขาวสะอาด
+                            border: '#E6E3DD',     // เส้นขอบบางๆ
+                            text: '#1C1C1C',       // สีข้อความหลัก ชาร์โคล
+                            muted: '#6E6A65',      // สีข้อความรอง เทาอุ่น
+                            accent: '#222222',     // สีเน้น/ปุ่มหลัก ดำชาร์โคลด้าน
+                            taupe: '#8C7A6B',      // น้ำตาลเทาตุ่น (hover)
+                            availBg: '#EEF2EC',    // พื้นหลังเขียวตุ่นอ่อน (ว่าง)
+                            availText: '#4A6047',  // ตัวอักษรเขียวเข้ม (ว่าง)
+                            fullBg: '#F0EFEC',     // พื้นหลังเทาอ่อน (เต็ม)
+                            fullText: '#9A958E',   // ตัวอักษรเทาอ่อน (เต็ม)
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'IBM Plex Sans Thai', sans-serif;
+            background-color: #F9F8F6;
+            color: #1C1C1C;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Smooth page transition */
+        .page-section {
+            display: none;
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        .page-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Hide scrollbar for horizontal date picker on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-minimal-surface/95 backdrop-blur-sm border-b border-minimal-border sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <button onclick="goToStep(1)" class="flex items-center gap-3 text-left focus:outline-none group">
+                <div class="w-9 h-9 rounded-lg bg-minimal-accent text-white flex items-center justify-center transition-colors group-hover:bg-minimal-taupe">
+                    <i data-lucide="scissors" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <div class="font-semibold text-base text-minimal-text leading-none tracking-tight">CutStyle</div>
+                    <div class="text-[10px] text-minimal-muted tracking-widest uppercase mt-0.5">Barber Studio</div>
+                </div>
+            </button>
+
+            <!-- Desktop Stepper -->
+            <nav class="hidden md:flex items-center gap-1" aria-label="Progress">
+                <button onclick="goToStep(1)" id="nav-step-1" class="step-nav flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+                    <span class="step-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px]">1</span> หน้าแรก
+                </button>
+                <span class="text-minimal-border mx-1">/</span>
+                <button onclick="goToStep(2)" id="nav-step-2" class="step-nav flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+                    <span class="step-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px]">2</span> เลือกบริการ
+                </button>
+                <span class="text-minimal-border mx-1">/</span>
+                <button onclick="goToStep(3)" id="nav-step-3" class="step-nav flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+                    <span class="step-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px]">3</span> วันและเวลา
+                </button>
+                <span class="text-minimal-border mx-1">/</span>
+                <button onclick="goToStep(4)" id="nav-step-4" class="step-nav flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+                    <span class="step-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px]">4</span> ยืนยันการจอง
+                </button>
+            </nav>
+
+            <button onclick="goToStep(2)" class="bg-minimal-accent hover:bg-minimal-taupe text-white font-medium text-sm px-4 py-2 rounded-lg transition-colors">
+                จองคิวเลย
+            </button>
+        </div>
+
+        <!-- Mobile Stepper Bar -->
+        <div class="md:hidden bg-minimal-bg px-4 py-2.5 border-t border-minimal-border">
+            <div class="flex items-center justify-between text-xs text-minimal-muted mb-1.5">
+                <span id="mobile-step-label" class="font-medium text-minimal-text">ขั้นตอนที่ 1/4: หน้าแรก</span>
+                <span id="mobile-step-percent">25%</span>
+            </div>
+            <div class="w-full h-1 bg-minimal-border rounded-full overflow-hidden">
+                <div id="mobile-step-progress" class="h-full bg-minimal-accent transition-all duration-300" style="width: 25%"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full">
+
+        <!-- ================= STEP 1: HOME ================= -->
+        <section id="step-1" class="page-section active">
+            <!-- Hero Section -->
+            <div class="border-b border-minimal-border bg-minimal-bg">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-24 grid md:grid-cols-2 gap-12 lg:gap-16 items-center">
+                    <div class="space-y-6">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-minimal-surface border border-minimal-border text-minimal-muted text-xs font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-minimal-availText"></span>
+                            เปิดให้บริการทุกวัน 10:00 – 20:00 น.
+                        </div>
+                        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold text-minimal-text leading-tight tracking-tight">
+                            ความเรียบง่ายที่ลงตัว<br>
+                            ในสไตล์ของคุณที่ <span class="text-minimal-taupe">CutStyle</span>
+                        </h1>
+                        <p class="text-minimal-muted text-base sm:text-lg leading-relaxed max-w-lg font-light">
+                            บริการตัดผมชาย สระเซ็ต ทำสี และดัดวอลลุ่ม ในบรรยากาศสงบสบายตา เลือกช่างและเช็กสถานะคิวว่าง/เต็มได้ล่วงหน้าอย่างง่ายดาย
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                            <button onclick="goToStep(2)" class="bg-minimal-accent hover:bg-minimal-taupe text-white font-medium px-7 py-3 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                                จองคิวเลย
+                            </button>
+                            <button onclick="goToStep(3)" class="bg-minimal-surface hover:bg-minimal-fullBg text-minimal-text font-medium px-6 py-3 rounded-lg border border-minimal-border flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="clock" class="w-4 h-4 text-minimal-taupe"></i>
+                                ดูตารางคิวว่างวันนี้
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hero Visual Card -->
+                    <div class="bg-minimal-surface border border-minimal-border rounded-xl p-4 sm:p-5">
+                        <div class="rounded-lg overflow-hidden bg-minimal-fullBg mb-5 aspect-video relative">
+                            <img src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=900&q=80"
+                                 onerror="this.onerror=null;this.src='https://placehold.co/900x506/F0EFEC/6E6A65?text=CutStyle+Barber+Studio';"
+                                 alt="CutStyle Barber Studio"
+                                 class="w-full h-full object-cover grayscale-[20%]">
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-center divide-x divide-minimal-border">
+                            <div>
+                                <div class="text-minimal-text font-semibold text-lg">4.9 / 5</div>
+                                <div class="text-minimal-muted text-xs mt-0.5">คะแนนรีวิว</div>
+                            </div>
+                            <div>
+                                <div class="text-minimal-text font-semibold text-lg">3 ท่าน</div>
+                                <div class="text-minimal-muted text-xs mt-0.5">ช่างผู้ชำนาญ</div>
+                            </div>
+                            <div>
+                                <div class="text-minimal-text font-semibold text-lg">250฿</div>
+                                <div class="text-minimal-muted text-xs mt-0.5">ราคาเริ่มต้น</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Highlights -->
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20">
+                <div class="text-center max-w-xl mx-auto mb-12">
+                    <h2 class="text-2xl sm:text-3xl font-semibold text-minimal-text tracking-tight">รายละเอียดการบริการ</h2>
+                    <p class="text-minimal-muted text-sm sm:text-base mt-2 font-light">เราใส่ใจทุกขั้นตอนเพื่อให้คุณได้รับประสบการณ์ที่ดีที่สุดในทุกครั้งที่มาเยือน</p>
+                </div>
+
+                <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div class="bg-minimal-surface p-6 rounded-xl border border-minimal-border">
+                        <div class="w-10 h-10 rounded-lg bg-minimal-bg border border-minimal-border text-minimal-taupe flex items-center justify-center mb-4">
+                            <i data-lucide="award" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-semibold text-base text-minimal-text mb-1.5">ช่างประสบการณ์สูง</h3>
+                        <p class="text-minimal-muted text-sm font-light leading-relaxed">ให้คำปรึกษาทรงผมที่เหมาะกับโครงหน้าและสภาพเส้นผมของแต่ละบุคคล</p>
+                    </div>
+                    <div class="bg-minimal-surface p-6 rounded-xl border border-minimal-border">
+                        <div class="w-10 h-10 rounded-lg bg-minimal-availBg text-minimal-availText flex items-center justify-center mb-4">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-semibold text-base text-minimal-text mb-1.5">เช็กคิวว่างได้ทันที</h3>
+                        <p class="text-minimal-muted text-sm font-light leading-relaxed">แสดงสถานะช่วงเวลาว่างและเต็มชัดเจน เลือกช่างและเวลาที่สะดวกได้ล่วงหน้า</p>
+                    </div>
+                    <div class="bg-minimal-surface p-6 rounded-xl border border-minimal-border">
+                        <div class="w-10 h-10 rounded-lg bg-minimal-bg border border-minimal-border text-minimal-taupe flex items-center justify-center mb-4">
+                            <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-semibold text-base text-minimal-text mb-1.5">สะอาด ปลอดภัย</h3>
+                        <p class="text-minimal-muted text-sm font-light leading-relaxed">ฆ่าเชื้ออุปกรณ์ทุกครั้งหลังใช้งาน และใช้ใบมีดใหม่สำหรับลูกค้าทุกท่าน</p>
+                    </div>
+                    <div class="bg-minimal-surface p-6 rounded-xl border border-minimal-border">
+                        <div class="w-10 h-10 rounded-lg bg-minimal-bg border border-minimal-border text-minimal-taupe flex items-center justify-center mb-4">
+                            <i data-lucide="map-pin" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="font-semibold text-base text-minimal-text mb-1.5">เวลาเปิด-ปิด</h3>
+                        <p class="text-minimal-muted text-sm font-light leading-relaxed">เปิดทุกวัน 10:00 – 20:00 น.<br>ติดต่อ: 089-123-4567</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= STEP 2: SELECT SERVICE ================= -->
+        <section id="step-2" class="page-section py-12 md:py-16">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                    <div>
+                        <span class="text-minimal-taupe font-medium text-xs uppercase tracking-widest">ขั้นตอนที่ 2 / 4</span>
+                        <h2 class="text-2xl sm:text-3xl font-semibold text-minimal-text mt-1 tracking-tight">เลือกบริการที่คุณต้องการ</h2>
+                        <p class="text-minimal-muted text-sm mt-1.5 font-light">เลือกบริการ 1 รายการ เพื่อดำเนินการไปเลือกช่างและช่วงเวลา</p>
+                    </div>
+                    <button onclick="goToStep(1)" class="text-sm text-minimal-muted hover:text-minimal-text flex items-center gap-1.5 self-start sm:self-auto transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> กลับหน้าแรก
+                    </button>
+                </div>
+
+                <!-- Services Grid (Rendered via JS) -->
+                <div id="services-grid" class="grid sm:grid-cols-2 gap-5 mb-8"></div>
+
+                <!-- Navigation Footer -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-minimal-surface p-5 rounded-xl border border-minimal-border">
+                    <div class="text-sm">
+                        <span class="text-minimal-muted">บริการที่เลือก:</span>
+                        <span id="selected-service-preview" class="font-semibold text-minimal-text ml-1.5">ยังไม่ได้เลือก</span>
+                    </div>
+                    <button id="btn-to-step-3" onclick="goToStep(3)" disabled
+                        class="bg-minimal-accent hover:bg-minimal-taupe disabled:bg-minimal-fullBg disabled:text-minimal-fullText disabled:cursor-not-allowed text-white font-medium px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                        ถัดไป: เลือกวันเวลา
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= STEP 3: SELECT DATE, BARBER & TIME ================= -->
+        <section id="step-3" class="page-section py-12 md:py-16">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                    <div>
+                        <span class="text-minimal-taupe font-medium text-xs uppercase tracking-widest">ขั้นตอนที่ 3 / 4</span>
+                        <h2 class="text-2xl sm:text-3xl font-semibold text-minimal-text mt-1 tracking-tight">เลือกวัน ช่าง และช่วงเวลา</h2>
+                        <p class="text-minimal-muted text-sm mt-1.5 font-light">ตรวจสอบสถานะคิวว่าง/เต็มก่อนดำเนินการยืนยันการจอง</p>
+                    </div>
+                    <button onclick="goToStep(2)" class="text-sm text-minimal-muted hover:text-minimal-text flex items-center gap-1.5 self-start sm:self-auto transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> เปลี่ยนบริการ
+                    </button>
+                </div>
+
+                <!-- 1. Select Barber -->
+                <div class="bg-minimal-surface rounded-xl border border-minimal-border p-5 sm:p-6 mb-5">
+                    <h3 class="font-semibold text-minimal-text text-sm mb-4 flex items-center gap-2">
+                        <i data-lucide="user-check" class="w-4 h-4 text-minimal-taupe"></i>
+                        1. เลือกช่างตัดผม
+                    </h3>
+                    <div id="barbers-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- 2. Select Date (Next 7 days) -->
+                <div class="bg-minimal-surface rounded-xl border border-minimal-border p-5 sm:p-6 mb-5">
+                    <h3 class="font-semibold text-minimal-text text-sm mb-4 flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-4 h-4 text-minimal-taupe"></i>
+                        2. เลือกวันที่ (7 วันข้างหน้า)
+                    </h3>
+                    <div id="dates-grid" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+
+                <!-- 3. Select Time Slot -->
+                <div class="bg-minimal-surface rounded-xl border border-minimal-border p-5 sm:p-6 mb-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <h3 class="font-semibold text-minimal-text text-sm flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-minimal-taupe"></i>
+                            3. เลือกช่วงเวลา
+                        </h3>
+                        <!-- Minimal Status Legend -->
+                        <div class="flex flex-wrap items-center gap-4 text-xs text-minimal-muted">
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded bg-minimal-availBg border border-minimal-availText/30"></span>
+                                ว่าง (เลือกได้)
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded bg-minimal-text"></span>
+                                ที่เลือกอยู่
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded bg-minimal-fullBg border border-minimal-border"></span>
+                                เต็ม (ไม่ว่าง)
+                            </span>
+                        </div>
+                    </div>
+
+                    <div id="timeslots-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
+                </div>
+
+                <!-- Navigation Footer -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-minimal-surface p-5 rounded-xl border border-minimal-border">
+                    <div class="text-sm">
+                        <span class="text-minimal-muted">เวลาที่เลือก:</span>
+                        <span id="selected-datetime-preview" class="font-semibold text-minimal-text ml-1.5">ยังไม่ได้เลือกเวลา</span>
+                    </div>
+                    <button id="btn-to-step-4" onclick="goToStep(4)" disabled
+                        class="bg-minimal-accent hover:bg-minimal-taupe disabled:bg-minimal-fullBg disabled:text-minimal-fullText disabled:cursor-not-allowed text-white font-medium px-6 py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                        ถัดไป: ยืนยันการจอง
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= STEP 4: BOOKING CONFIRMATION ================= -->
+        <section id="step-4" class="page-section py-12 md:py-16">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                    <div>
+                        <span class="text-minimal-taupe font-medium text-xs uppercase tracking-widest">ขั้นตอนที่ 4 / 4</span>
+                        <h2 class="text-2xl sm:text-3xl font-semibold text-minimal-text mt-1 tracking-tight">ตรวจสอบข้อมูลและยืนยันการจอง</h2>
+                        <p class="text-minimal-muted text-sm mt-1.5 font-light">กรอกชื่อและเบอร์โทรศัพท์เพื่อรับรหัสยืนยันการจองคิว</p>
+                    </div>
+                    <button onclick="goToStep(3)" class="text-sm text-minimal-muted hover:text-minimal-text flex items-center gap-1.5 self-start sm:self-auto transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> แก้ไขวันเวลา
+                    </button>
+                </div>
+
+                <div class="grid md:grid-cols-5 gap-6">
+                    <!-- Booking Summary Card -->
+                    <div class="md:col-span-2">
+                        <div class="bg-minimal-surface border border-minimal-border rounded-xl p-6 sticky top-24">
+                            <h3 class="font-semibold text-base text-minimal-text mb-5 pb-3 border-b border-minimal-border flex items-center gap-2">
+                                <i data-lucide="receipt" class="w-4 h-4 text-minimal-taupe"></i>
+                                สรุปรายการจอง
+                            </h3>
+                            <div class="space-y-4 text-sm">
+                                <div>
+                                    <div class="text-minimal-muted text-xs">บริการ</div>
+                                    <div id="summary-service" class="font-medium text-minimal-text mt-0.5">-</div>
+                                    <div id="summary-duration" class="text-minimal-taupe text-xs mt-0.5">-</div>
+                                </div>
+                                <div>
+                                    <div class="text-minimal-muted text-xs">ช่างตัดผม</div>
+                                    <div id="summary-barber" class="font-medium text-minimal-text mt-0.5">-</div>
+                                </div>
+                                <div>
+                                    <div class="text-minimal-muted text-xs">วันและเวลา</div>
+                                    <div id="summary-datetime" class="font-medium text-minimal-text mt-0.5">-</div>
+                                </div>
+                                <div class="pt-4 border-t border-minimal-border flex items-baseline justify-between">
+                                    <span class="text-minimal-muted text-sm">ยอดชำระที่ร้าน</span>
+                                    <span id="summary-price" class="text-2xl font-semibold text-minimal-text">0 ฿</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Form -->
+                    <div class="md:col-span-3">
+                        <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="bg-minimal-surface rounded-xl border border-minimal-border p-6 sm:p-8 space-y-5" novalidate>
+                            <h3 class="font-semibold text-base text-minimal-text">ข้อมูลผู้จอง</h3>
+
+                            <!-- Error alert container -->
+                            <div id="form-error-box" class="hidden bg-red-50 border border-red-200/80 text-red-700 text-sm px-4 py-3 rounded-lg flex items-center gap-2">
+                                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                                <span id="form-error-text">กรุณากรอกข้อมูลให้ครบถ้วน</span>
+                            </div>
+
+                            <div>
+                                <label for="customer-name" class="block text-sm font-medium text-minimal-text mb-1.5">
+                                    ชื่อ-นามสกุล <span class="text-minimal-taupe">*</span>
+                                </label>
+                                <input type="text" id="customer-name" placeholder="เช่น สมชาย ใจดี"
+                                    class="w-full px-4 py-2.5 rounded-lg bg-minimal-bg border border-minimal-border focus:bg-minimal-surface focus:border-minimal-accent outline-none transition-colors text-sm text-minimal-text placeholder:text-minimal-fullText">
+                            </div>
+
+                            <div>
+                                <label for="customer-phone" class="block text-sm font-medium text-minimal-text mb-1.5">
+                                    เบอร์โทรศัพท์ <span class="text-minimal-taupe">*</span>
+                                </label>
+                                <input type="tel" id="customer-phone" placeholder="เช่น 0812345678 (10 หลัก)" maxlength="10"
+                                    class="w-full px-4 py-2.5 rounded-lg bg-minimal-bg border border-minimal-border focus:bg-minimal-surface focus:border-minimal-accent outline-none transition-colors text-sm text-minimal-text placeholder:text-minimal-fullText">
+                                <p class="text-xs text-minimal-muted mt-1.5 font-light">ใช้สำหรับแจ้งเตือนและยืนยันคิวหน้าสาขา</p>
+                            </div>
+
+                            <div>
+                                <label for="customer-note" class="block text-sm font-medium text-minimal-text mb-1.5">
+                                    หมายเหตุเพิ่มเติม (ไม่บังคับ)
+                                </label>
+                                <textarea id="customer-note" rows="3" placeholder="เช่น อยากได้ทรงรองทรงสูง, แพ้แชมพูสูตรเย็น"
+                                    class="w-full px-4 py-2.5 rounded-lg bg-minimal-bg border border-minimal-border focus:bg-minimal-surface focus:border-minimal-accent outline-none transition-colors text-sm text-minimal-text placeholder:text-minimal-fullText resize-none"></textarea>
+                            </div>
+
+                            <div class="pt-2">
+                                <button type="submit" class="w-full bg-minimal-accent hover:bg-minimal-taupe text-white font-medium py-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                    ยืนยันการจองคิว
+                                </button>
+                                <p class="text-center text-xs text-minimal-muted mt-3 font-light">ไม่มีค่ามัดจำ ชำระเงินหลังรับบริการเสร็จสิ้น</p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-minimal-surface text-minimal-muted py-8 mt-auto border-t border-minimal-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+            <div class="flex items-center gap-2 text-minimal-text font-medium">
+                <i data-lucide="scissors" class="w-4 h-4 text-minimal-taupe"></i>
+                CutStyle Barber Studio
+            </div>
+            <div class="text-center sm:text-right text-xs font-light">
+                โปรเจกต์หัวข้อที่ 2: ระบบจองบริการ &middot; Minimalist Edition
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================= SUCCESS MODAL ================= -->
+    <div id="success-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-minimal-text/40 backdrop-blur-[2px] p-4">
+        <div class="bg-minimal-surface border border-minimal-border rounded-xl max-w-md w-full p-6 sm:p-8 text-center">
+            <div class="w-14 h-14 rounded-full bg-minimal-availBg text-minimal-availText flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="check" class="w-7 h-7 stroke-[2.5]"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-minimal-text">จองคิวสำเร็จแล้ว</h3>
+            <p class="text-minimal-muted text-sm mt-1 font-light">กรุณามาถึงร้านก่อนเวลานัดหมาย 10 นาที</p>
+
+            <div class="bg-minimal-bg border border-dashed border-minimal-border rounded-lg p-4 my-6 text-left space-y-2.5 text-sm">
+                <div class="flex justify-between items-center pb-2.5 border-b border-minimal-border">
+                    <span class="text-minimal-muted">รหัสการจอง</span>
+                    <span id="modal-booking-id" class="font-semibold text-minimal-text text-base tracking-wider bg-minimal-surface border border-minimal-border px-2.5 py-0.5 rounded">CS-0000</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-minimal-muted">ชื่อผู้จอง</span>
+                    <span id="modal-customer-name" class="font-medium text-minimal-text">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-minimal-muted">บริการ</span>
+                    <span id="modal-service" class="font-medium text-minimal-text text-right">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-minimal-muted">ช่าง</span>
+                    <span id="modal-barber" class="font-medium text-minimal-text">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-minimal-muted">วันและเวลา</span>
+                    <span id="modal-datetime" class="font-medium text-minimal-text">-</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button onclick="copyBookingId()" class="flex-1 bg-minimal-bg hover:bg-minimal-fullBg border border-minimal-border text-minimal-text font-medium py-2.5 rounded-lg text-sm flex items-center justify-center gap-1.5 transition-colors">
+                    <i data-lucide="copy" class="w-4 h-4"></i> คัดลอกรหัส
+                </button>
+                <button onclick="resetAndGoHome()" class="flex-1 bg-minimal-accent hover:bg-minimal-taupe text-white font-medium py-2.5 rounded-lg text-sm transition-colors">
+                    กลับหน้าแรก
+                </button>
+            </div>
+            <p id="copy-feedback" class="text-xs text-minimal-availText mt-2.5 h-4"></p>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ---------- MOCK DATA ----------
+        const SERVICES = [
+            {
+                id: 'cut-wash',
+                name: 'ตัดผมชาย + สระเซ็ต',
+                desc: 'ออกแบบทรงผมให้เข้ากับรูปหน้า พร้อมสระนวดผ่อนคลายและเซ็ตทรงด้วยผลิตภัณฑ์คุณภาพ',
+                price: 250,
+                duration: '45 นาที',
+                icon: 'scissors'
+            },
+            {
+                id: 'shave-care',
+                name: 'โกนหนวดและดูแลผิวหน้า',
+                desc: 'โกนหนวดด้วยผ้าร้อนสไตล์วินเทจ ปลอบประโลมผิวด้วยบาล์มและมาส์กเย็นกระชับรูขุมขน',
+                price: 200,
+                duration: '30 นาที',
+                icon: 'sparkles'
+            },
+            {
+                id: 'color',
+                name: 'ทำสีผมแฟชั่น',
+                desc: 'เปลี่ยนลุคด้วยสีผมแฟชั่นหรือปิดผมขาว ใช้ผลิตภัณฑ์ถนอมเส้นผม กลิ่นไม่ฉุน',
+                price: 890,
+                duration: '90 นาที',
+                icon: 'palette'
+            },
+            {
+                id: 'perm',
+                name: 'ดัดผมวอลลุ่ม (Korean Perm)',
+                desc: 'เพิ่มวอลลุ่มให้ผมจัดทรงง่าย สไตล์เกาหลีหรือดัดฟรอยด์เท่ๆ อยู่ทรงนาน 2-3 เดือน',
+                price: 1200,
+                duration: '120 นาที',
+                icon: 'wind'
+            }
+        ];
+
+        const BARBERS = [
+            { id: 'arm', name: 'ช่างอาร์ม', role: 'Master Barber • วินเทจ/เฟด' },
+            { id: 'bank', name: 'ช่างแบงค์', role: 'Senior Stylist • เกาหลี/ดัด' },
+            { id: 'top', name: 'ช่างท็อป', role: 'Color Specialist • ทำสี/ตัด' }
+        ];
+
+        const TIME_SLOTS = [
+            '10:00', '11:00', '12:00', '13:00', '14:00',
+            '15:00', '16:00', '17:00', '18:00', '19:00'
+        ];
+
+        // ---------- STATE ----------
+        let bookingState = {
+            step: 1,
+            service: SERVICES[0],
+            barber: BARBERS[0],
+            dateIndex: 0,
+            time: null,
+            dates: []
+        };
+
+        // Pre-populate next 7 days in Thai
+        function initDates() {
+            const dayNames = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+            const monthNames = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const today = new Date();
+            bookingState.dates = [];
+
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() + i);
+                bookingState.dates.push({
+                    dayLabel: i === 0 ? 'วันนี้' : (i === 1 ? 'พรุ่งนี้' : dayNames[d.getDay()]),
+                    dateNum: d.getDate(),
+                    monthLabel: monthNames[d.getMonth()],
+                    fullLabel: `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear() + 543}`
+                });
+            }
+        }
+
+        // Deterministic mock availability so certain slots show as "เต็ม"
+        function isSlotFull(barberId, dateIndex, time) {
+            const key = `${barberId}-${dateIndex}-${time}`;
+            let hash = 0;
+            for (let i = 0; i < key.length; i++) {
+                hash = (hash * 31 + key.charCodeAt(i)) % 100;
+            }
+            return hash < 30;
+        }
+
+        // ---------- NAVIGATION ----------
+        const stepTitles = {
+            1: 'หน้าแรก',
+            2: 'เลือกบริการ',
+            3: 'วันและเวลา',
+            4: 'ยืนยันการจอง'
+        };
+
+        function goToStep(stepNumber) {
+            bookingState.step = stepNumber;
+
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(`step-${stepNumber}`).classList.add('active');
+
+            // Update desktop stepper (minimal style)
+            for (let i = 1; i <= 4; i++) {
+                const navBtn = document.getElementById(`nav-step-${i}`);
+                const badge = navBtn.querySelector('.step-badge');
+                if (i === stepNumber) {
+                    navBtn.className = 'step-nav flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-minimal-text bg-minimal-bg transition-colors';
+                    badge.className = 'step-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] bg-minimal-accent text-white font-medium';
+                } else if (i < stepNumber) {
+                    navBtn.className = 'step-nav flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-minimal-availText hover:bg-minimal-bg transition-colors';
+                    badge.className = 'step-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] bg-minimal-availBg text-minimal-availText';
+                } else {
+                    navBtn.className = 'step-nav flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-minimal-muted hover:text-minimal-text hover:bg-minimal-bg transition-colors';
+                    badge.className = 'step-badge w-5 h-5 rounded-full flex items-center justify-center text-[11px] bg-minimal-fullBg text-minimal-muted';
+                }
+            }
+
+            // Update mobile progress bar
+            document.getElementById('mobile-step-label').textContent = `ขั้นตอนที่ ${stepNumber}/4: ${stepTitles[stepNumber]}`;
+            document.getElementById('mobile-step-percent').textContent = `${stepNumber * 25}%`;
+            document.getElementById('mobile-step-progress').style.width = `${stepNumber * 25}%`;
+
+            if (stepNumber === 4) {
+                updateSummary();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        // ---------- RENDERERS ----------
+        function renderServices() {
+            const container = document.getElementById('services-grid');
+            container.innerHTML = SERVICES.map(service => {
+                const isSelected = bookingState.service && bookingState.service.id === service.id;
+                return `
+                    <div onclick="selectService('${service.id}')"
+                         class="cursor-pointer rounded-xl p-6 border transition-colors flex flex-col justify-between bg-minimal-surface ${isSelected ? 'border-minimal-accent' : 'border-minimal-border hover:border-minimal-taupe'}">
+                        <div>
+                            <div class="flex items-start justify-between gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-lg flex items-center justify-center border ${isSelected ? 'bg-minimal-accent text-white border-minimal-accent' : 'bg-minimal-bg text-minimal-taupe border-minimal-border'}">
+                                    <i data-lucide="${service.icon}" class="w-4 h-4"></i>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-medium ${isSelected ? 'bg-minimal-availBg text-minimal-availText' : 'bg-minimal-bg text-minimal-muted'}">
+                                    ${isSelected ? 'เลือกอยู่ ✓' : service.duration}
+                                </span>
+                            </div>
+                            <h3 class="font-semibold text-lg text-minimal-text">${service.name}</h3>
+                            <p class="text-minimal-muted text-sm mt-1.5 leading-relaxed font-light">${service.desc}</p>
+                        </div>
+                        <div class="flex items-center justify-between pt-5 mt-5 border-t border-minimal-border">
+                            <div>
+                                <span class="text-xl font-semibold text-minimal-text">${service.price.toLocaleString()}</span>
+                                <span class="text-minimal-muted text-sm ml-1">บาท</span>
+                            </div>
+                            <span class="text-xs font-medium px-4 py-2 rounded-lg transition-colors ${isSelected ? 'bg-minimal-accent text-white' : 'bg-minimal-bg text-minimal-text border border-minimal-border'}">
+                                ${isSelected ? 'เลือกแล้ว' : 'เลือกบริการ'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const preview = document.getElementById('selected-service-preview');
+            const nextBtn = document.getElementById('btn-to-step-3');
+            if (bookingState.service) {
+                preview.textContent = `${bookingState.service.name} (${bookingState.service.price}฿)`;
+                nextBtn.disabled = false;
+            } else {
+                preview.textContent = 'ยังไม่ได้เลือก';
+                nextBtn.disabled = true;
+            }
+            lucide.createIcons();
+        }
+
+        function selectService(id) {
+            bookingState.service = SERVICES.find(s => s.id === id);
+            renderServices();
+        }
+
+        function renderBarbers() {
+            const container = document.getElementById('barbers-grid');
+            container.innerHTML = BARBERS.map(barber => {
+                const isSelected = bookingState.barber.id === barber.id;
+                return `
+                    <button type="button" onclick="selectBarber('${barber.id}')"
+                        class="text-left p-3.5 rounded-lg border transition-colors flex items-center gap-3 ${isSelected ? 'border-minimal-accent bg-minimal-bg' : 'border-minimal-border hover:border-minimal-taupe bg-minimal-surface'}">
+                        <div class="w-9 h-9 rounded-full flex items-center justify-center font-medium text-sm shrink-0 ${isSelected ? 'bg-minimal-accent text-white' : 'bg-minimal-fullBg text-minimal-muted'}">
+                            ${barber.name.replace('ช่าง', '')[0]}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-medium text-sm text-minimal-text truncate">${barber.name}</div>
+                            <div class="text-xs text-minimal-muted truncate font-light">${barber.role}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBarber(id) {
+            bookingState.barber = BARBERS.find(b => b.id === id);
+            bookingState.time = null;
+            renderBarbers();
+            renderTimeSlots();
+        }
+
+        function renderDates() {
+            const container = document.getElementById('dates-grid');
+            container.innerHTML = bookingState.dates.map((d, index) => {
+                const isSelected = bookingState.dateIndex === index;
+                return `
+                    <button type="button" onclick="selectDate(${index})"
+                        class="min-w-[82px] flex-1 py-3 px-2 rounded-lg border transition-colors text-center shrink-0 ${isSelected ? 'border-minimal-accent bg-minimal-accent text-white' : 'border-minimal-border bg-minimal-surface hover:border-minimal-taupe text-minimal-text'}">
+                        <div class="text-[11px] ${isSelected ? 'text-white/75' : 'text-minimal-muted'}">${d.dayLabel}</div>
+                        <div class="text-lg font-semibold my-0.5">${d.dateNum}</div>
+                        <div class="text-[11px] ${isSelected ? 'text-white/75' : 'text-minimal-muted'}">${d.monthLabel}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectDate(index) {
+            bookingState.dateIndex = index;
+            bookingState.time = null;
+            renderDates();
+            renderTimeSlots();
+        }
+
+        function renderTimeSlots() {
+            const container = document.getElementById('timeslots-grid');
+            container.innerHTML = TIME_SLOTS.map(time => {
+                const full = isSlotFull(bookingState.barber.id, bookingState.dateIndex, time);
+                const selected = bookingState.time === time;
+
+                if (full) {
+                    return `
+                        <button type="button" disabled
+                            class="py-3 px-2 rounded-lg border border-minimal-border/70 bg-minimal-fullBg text-minimal-fullText cursor-not-allowed flex flex-col items-center justify-center">
+                            <span class="font-medium text-sm line-through">${time} น.</span>
+                            <span class="text-[11px] mt-0.5">เต็ม</span>
+                        </button>
+                    `;
+                }
+
+                return `
+                    <button type="button" onclick="selectTime('${time}')"
+                        class="py-3 px-2 rounded-lg border transition-colors flex flex-col items-center justify-center ${selected ? 'border-minimal-text bg-minimal-text text-white' : 'border-minimal-availText/25 bg-minimal-availBg text-minimal-availText hover:border-minimal-availText/60'}">
+                        <span class="font-medium text-sm">${time} น.</span>
+                        <span class="text-[11px] mt-0.5 ${selected ? 'text-white/80' : 'text-minimal-availText/85'}">${selected ? 'เลือกอยู่' : 'ว่าง'}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const preview = document.getElementById('selected-datetime-preview');
+            const nextBtn = document.getElementById('btn-to-step-4');
+            if (bookingState.time) {
+                const d = bookingState.dates[bookingState.dateIndex];
+                preview.textContent = `${d.fullLabel} เวลา ${bookingState.time} น. (${bookingState.barber.name})`;
+                nextBtn.disabled = false;
+            } else {
+                preview.textContent = 'ยังไม่ได้เลือกเวลา';
+                nextBtn.disabled = true;
+            }
+        }
+
+        function selectTime(time) {
+            bookingState.time = time;
+            renderTimeSlots();
+        }
+
+        function updateSummary() {
+            const d = bookingState.dates[bookingState.dateIndex];
+            document.getElementById('summary-service').textContent = bookingState.service ? bookingState.service.name : '-';
+            document.getElementById('summary-duration').textContent = bookingState.service ? `ระยะเวลาโดยประมาณ ${bookingState.service.duration}` : '-';
+            document.getElementById('summary-barber').textContent = bookingState.barber.name;
+            document.getElementById('summary-datetime').textContent = bookingState.time ? `${d.fullLabel} เวลา ${bookingState.time} น.` : 'ยังไม่ได้เลือกเวลา';
+            document.getElementById('summary-price').textContent = bookingState.service ? `${bookingState.service.price.toLocaleString()} ฿` : '0 ฿';
+        }
+
+        // ---------- FORM SUBMIT & MODAL ----------
+        function handleBookingSubmit(event) {
+            event.preventDefault();
+            const errorBox = document.getElementById('form-error-box');
+            const errorText = document.getElementById('form-error-text');
+            const name = document.getElementById('customer-name').value.trim();
+            const phone = document.getElementById('customer-phone').value.trim();
+
+            if (!bookingState.time) {
+                errorText.textContent = 'กรุณาย้อนกลับไปเลือกช่วงเวลาว่างก่อนยืนยันการจอง';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+            if (name.length < 2) {
+                errorText.textContent = 'กรุณากรอกชื่อ-นามสกุลให้ถูกต้อง';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+            if (!/^0\d{9}$/.test(phone)) {
+                errorText.textContent = 'กรุณากรอกเบอร์โทรศัพท์ 10 หลัก (ขึ้นต้นด้วย 0)';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+
+            const randomId = Math.floor(1000 + Math.random() * 9000);
+            const bookingId = `CS-${randomId}`;
+            const d = bookingState.dates[bookingState.dateIndex];
+
+            document.getElementById('modal-booking-id').textContent = bookingId;
+            document.getElementById('modal-customer-name').textContent = name;
+            document.getElementById('modal-service').textContent = bookingState.service.name;
+            document.getElementById('modal-barber').textContent = bookingState.barber.name;
+            document.getElementById('modal-datetime').textContent = `${d.dateNum} ${d.monthLabel} • ${bookingState.time} น.`;
+            document.getElementById('copy-feedback').textContent = '';
+
+            const modal = document.getElementById('success-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function copyBookingId() {
+            const idText = document.getElementById('modal-booking-id').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = idText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            document.getElementById('copy-feedback').textContent = `คัดลอกรหัส ${idText} เรียบร้อยแล้ว`;
+        }
+
+        function resetAndGoHome() {
+            const modal = document.getElementById('success-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('booking-form').reset();
+            bookingState.time = null;
+            renderTimeSlots();
+            goToStep(1);
+        }
+
+        // ---------- INIT ----------
+        window.onload = function() {
+            initDates();
+            renderServices();
+            renderBarbers();
+            renderDates();
+            renderTimeSlots();
+            goToStep(1);
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
